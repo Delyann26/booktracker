@@ -209,3 +209,135 @@ def test_entry_without_rating():
         assert retrieved_entry.status == ReadingStatus.WANT_TO_READ
         assert retrieved_entry.current_page == 0
         assert retrieved_entry.rating is None
+
+
+def test_update_entry():
+    with tempfile.TemporaryDirectory() as directory:
+        db_path = Path(directory) / "booktracker.db"
+        initialize_database(db_path)
+
+        repository = BookRepository(db_path)
+
+        book = Book("OL123W", "The Hobbit", ("J. R. R. Tolkien",), 1937)
+        entry = LibraryEntry(book, ReadingStatus.WANT_TO_READ)
+
+        repository.add_book(book)
+        repository.add_entry(entry)
+
+        entry.status = ReadingStatus.READING
+        entry.current_page = 150
+        entry.rating = 4
+
+        repository.update_entry(entry)
+
+        retrieved_entry = repository.get_entry(book.id)
+
+        assert retrieved_entry is not None
+        assert retrieved_entry.status == ReadingStatus.READING
+        assert retrieved_entry.current_page == 150
+        assert retrieved_entry.rating == 4
+
+
+def test_update_nonexistent_entry():
+    with tempfile.TemporaryDirectory() as directory:
+        db_path = Path(directory) / "booktracker.db"
+        initialize_database(db_path)
+
+        repository = BookRepository(db_path)
+
+        book = Book("OL123W", "The Hobbit", ("J. R. R. Tolkien",), 1937)
+        entry = LibraryEntry(book, ReadingStatus.READING, 100, 4)
+
+        repository.add_book(book)
+
+        # The library entry has not been inserted.
+        repository.update_entry(entry)
+
+        assert repository.get_entry(book.id) is None
+
+
+def test_update_entry_remove_rating():
+    with tempfile.TemporaryDirectory() as directory:
+        db_path = Path(directory) / "booktracker.db"
+        initialize_database(db_path)
+
+        repository = BookRepository(db_path)
+
+        book = Book("OL123W", "The Hobbit", ("J. R. R. Tolkien",), 1937)
+        entry = LibraryEntry(book, ReadingStatus.COMPLETED, 300, 5)
+
+        repository.add_book(book)
+        repository.add_entry(entry)
+
+        entry.rating = None
+        repository.update_entry(entry)
+
+        retrieved_entry = repository.get_entry(book.id)
+
+        assert retrieved_entry is not None
+        assert retrieved_entry.rating is None
+        assert retrieved_entry.status == ReadingStatus.COMPLETED
+        assert retrieved_entry.current_page == 300
+
+
+def test_remove_entry():
+    with tempfile.TemporaryDirectory() as directory:
+        db_path = Path(directory) / "booktracker.db"
+        initialize_database(db_path)
+
+        repository = BookRepository(db_path)
+
+        book = Book("OL123W", "The Hobbit", ("J. R. R. Tolkien",), 1937)
+        entry = LibraryEntry(book, ReadingStatus.READING, 100, 4)
+
+        repository.add_book(book)
+        repository.add_entry(entry)
+
+        repository.remove_entry(book.id)
+
+        assert repository.get_entry(book.id) is None
+        assert repository.get_book(book.id) == book
+
+
+def test_remove_nonexistent_entry():
+    with tempfile.TemporaryDirectory() as directory:
+        db_path = Path(directory) / "booktracker.db"
+        initialize_database(db_path)
+
+        repository = BookRepository(db_path)
+
+        repository.remove_entry("NONEXISTENT")
+
+        assert repository.get_entry("NONEXISTENT") is None
+
+
+def test_remove_entry_preserves_other_entries():
+    with tempfile.TemporaryDirectory() as directory:
+        db_path = Path(directory) / "booktracker.db"
+        initialize_database(db_path)
+
+        repository = BookRepository(db_path)
+
+        book1 = Book("OL123W", "The Hobbit", ("J. R. R. Tolkien",), 1937)
+        book2 = Book("OL456W", "1984", ("George Orwell",), 1949)
+
+        entry1 = LibraryEntry(book1, ReadingStatus.READING, 100, 4)
+        entry2 = LibraryEntry(book2, ReadingStatus.COMPLETED, 300, 5)
+
+        repository.add_book(book1)
+        repository.add_book(book2)
+
+        repository.add_entry(entry1)
+        repository.add_entry(entry2)
+
+        repository.remove_entry(book1.id)
+
+        assert repository.get_entry(book1.id) is None
+
+        remaining_entry = repository.get_entry(book2.id)
+
+        assert remaining_entry is not None
+        assert remaining_entry.book == book2
+        assert remaining_entry.status == ReadingStatus.COMPLETED
+        assert remaining_entry.current_page == 300
+        assert remaining_entry.rating == 5

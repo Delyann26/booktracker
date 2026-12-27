@@ -66,3 +66,12 @@ class BookRepository:
 
         with closing(open_connection(self._path)) as connection, connection:
             connection.execute(command, (entry.status.value, entry.current_page, entry.rating, entry.book.id))
+
+    def remove_entry(self, book_id: str) -> None:
+        command="""
+            DELETE FROM library_entries 
+            WHERE book_id = ?
+        """
+
+        with closing(open_connection(self._path)) as connection, connection:
+            connection.execute(command, (book_id,))
