@@ -57,3 +57,13 @@ class LibraryEntry:
             self._rating = rating
         else:
             raise ValueError("Error: Invalid rating value")
+
+    def __str__(self) -> str:
+        return (
+            f"Title: {self.book.title}\n"
+            f"Authors: {', '.join(self.book.authors)}\n"
+            f"Published: {self.book.first_publish_year or 'Unknown'}\n"
+            f"Status: {self.status.value}\n"
+            f"Current page: {self.current_page}\n"
+            f"Rating: {self.rating if self.rating is not None else 'Not rated'}"
+    )
