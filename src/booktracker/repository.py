@@ -56,3 +56,13 @@ class BookRepository:
             return None
 
         return LibraryEntry(book, ReadingStatus(row[0]), row[1], row[2])
+
+    def update_entry(self, entry: LibraryEntry) -> None:
+        command = """
+        UPDATE library_entries
+        SET status = ?, current_page = ?, rating = ?
+        WHERE book_id = ?
+        """
+
+        with closing(open_connection(self._path)) as connection, connection:
+            connection.execute(command, (entry.status.value, entry.current_page, entry.rating, entry.book.id))
