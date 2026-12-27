@@ -68,10 +68,27 @@ class BookRepository:
             connection.execute(command, (entry.status.value, entry.current_page, entry.rating, entry.book.id))
 
     def remove_entry(self, book_id: str) -> None:
-        command="""
+        command = """
             DELETE FROM library_entries 
             WHERE book_id = ?
         """
 
         with closing(open_connection(self._path)) as connection, connection:
             connection.execute(command, (book_id,))
+
+    def list_entries(self) -> list[LibraryEntry]:
+        command = """
+            SELECT * FROM library_entries
+        """
+
+        with closing(open_connection(self._path)) as connection:
+            entries = connection.execute(command).fetchall()
+
+        result = []
+        for book_id, status, current_page, rating in entries:
+            book = self.get_book(book_id)
+            if book is None:
+                raise ValueError(f"Book with ID {book_id} does not exist")
+            result.append(LibraryEntry(book, ReadingStatus(status), current_page, rating))
+
+        return result
