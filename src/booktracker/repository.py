@@ -32,6 +32,41 @@ class BookRepository:
 
         return Book(row[0], row[1], tuple(json.loads(row[2])), row[3])
 
+
+    def add_book_with_entry(self, book: Book) -> None:
+        book_command = """
+            INSERT INTO books(id, title, authors_json, first_publish_year)
+            VALUES (?, ?, ?, ?)
+        """
+
+        entry_command = """
+            INSERT INTO library_entries(book_id, status, current_page, rating)
+            VALUES (?, ?, ?, ?)
+        """
+
+        entry = LibraryEntry(book)
+
+        with closing(open_connection(self._path)) as connection, connection:
+            connection.execute(
+                book_command,
+                (
+                    book.id,
+                    book.title,
+                    json.dumps(book.authors),
+                    book.first_publish_year,
+                ),
+            )
+
+            connection.execute(
+                entry_command,
+                (
+                    entry.book.id,
+                    entry.status.value,
+                    entry.current_page,
+                    entry.rating,
+                ),
+            )
+
     def add_entry(self, entry: LibraryEntry) -> None:
         command = """
         INSERT INTO library_entries(book_id, status, current_page, rating)
