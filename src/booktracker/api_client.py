@@ -16,7 +16,7 @@ def search_books(title: str, limit: int = 10) -> list[dict]:
 def get_book_by_id(book_id: str) -> dict:
     if not book_id.strip():
         raise ValueError("Book ID cannot be empty!")
-    response = requests.get(f"https://openlibrary.org/works/{id}.json", timeout=10)
+    response = requests.get(f"https://openlibrary.org/works/{book_id}.json", timeout=10)
     response.raise_for_status()
 
     return response.json()
