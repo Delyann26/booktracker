@@ -11,6 +11,9 @@ dependencies = [
     "requests>=2.32",
 ]
 
+[project.scripts]
+booktracker = "booktracker.cli:main"
+
 [project.optional-dependencies]
 dev = [
     "pytest>=8",
